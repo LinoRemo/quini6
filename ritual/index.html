@@ -58,7 +58,11 @@ p.v{margin:0;font-style:italic;padding-left:1.5em}
 p.v+p.t{margin-top:1.05em}
 .fin{text-align:center;font-weight:600;margin-top:2em}
 .reproductor{position:fixed;right:max(3vw,14px);bottom:max(3vw,14px);z-index:10;display:none}
-body.musica .reproductor{display:block}
+body.musica .reproductor{display:flex;align-items:center;gap:10px}
+.volumen{display:flex;align-items:center;gap:8px;height:52px;padding:0 16px 0 14px;border-radius:999px;background:var(--night);color:var(--gold);border:1px solid #4a5590;box-shadow:0 4px 16px rgb(0 0 0/.3)}
+.volumen svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.volumen svg .cono{fill:currentColor}
+#vol{width:min(120px,30vw);height:44px;margin:0;accent-color:var(--gold);cursor:pointer;background:transparent}
 #marco{position:fixed;right:0;bottom:0;width:4px;height:4px;opacity:0;pointer-events:none;overflow:hidden}
 #marco iframe{width:200px;height:113px;display:block}
 body.tocar #marco{left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(88vw,420px);height:calc(min(88vw,420px)*.5625);opacity:1;pointer-events:auto;z-index:31;border-radius:12px;box-shadow:0 10px 40px rgb(0 0 0/.5)}
@@ -110,6 +114,10 @@ body.tocar .velo{display:flex}
 </div>
 <div class="reproductor">
  <div id="marco" aria-hidden="true"><div id="yt"></div></div>
+ <label class="volumen" title="Volumen de la música">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path class="cono" d="M4 9h4l5-4v14l-5-4H4z"/><path id="onda1" d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path id="onda2" d="M18.5 7a7 7 0 0 1 0 10"/></svg>
+  <input type="range" id="vol" min="0" max="100" step="5" aria-label="Volumen de la música">
+ </label>
  <button id="pausa" aria-pressed="false" aria-label="Pausar la música" title="Pausar la música">❚❚</button>
 </div>
 <script>
@@ -156,7 +164,7 @@ if (ultimo > 0) { $("seguir").hidden = false; $("seguir").textContent = `Seguir 
 
 // Reproductor
 let player = null, listo = false, empezado = false, conMusica = true, pausado = false;
-let capLeyendo = 0, capSonando = -1, intento = 0, cambio = null, fade = null;
+let capLeyendo = 0, capSonando = -1, intento = 0, cambio = null, fade = null, fadeActivo = false;
 let volumen = leer("vol", 60);
 // En iPhone, Safari solo deja sonar el video después de que la persona lo toca una vez.
 const esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || location.search.includes("ios");
@@ -176,11 +184,13 @@ function despuesDeCargar() {
 const estado = () => {};
 function mostrarCap() {}
 function fundir(desde, hasta, ms, luego) {
-  clearInterval(fade);
+  clearInterval(fade); fadeActivo = true;
   const pasos = 15; let k = 0;
   fade = setInterval(() => {
-    k++; if (listo) player.setVolume(Math.round(desde + (hasta - desde) * k / pasos));
-    if (k >= pasos) { clearInterval(fade); luego && luego(); }
+    // hasta puede ser una función: así, si se mueve el volumen durante el fundido, llega al valor nuevo.
+    const fin = typeof hasta === "function" ? hasta() : hasta;
+    k++; if (listo) player.setVolume(Math.round(desde + (fin - desde) * k / pasos));
+    if (k >= pasos) { clearInterval(fade); fadeActivo = false; luego && luego(); }
   }, ms / pasos);
 }
 function vid(i, k) { return { videoId: LIBRO[i].videos[k], startSeconds: LIBRO[i].inicio || 0 }; }
@@ -202,7 +212,7 @@ window.onYouTubeIframeAPIReady = () => {
     events: {
       onReady: () => { listo = true; player.setVolume(volumen); if (empezado) sonar(capLeyendo); },
       onStateChange: (e) => {
-        if (e.data === YT.PlayerState.PLAYING) { yaSono = true; clearTimeout(vigia); document.body.classList.remove("tocar"); estado(""); if (player.getVolume() < volumen) fundir(player.getVolume(), volumen, 1500); }
+        if (e.data === YT.PlayerState.PLAYING) { yaSono = true; clearTimeout(vigia); document.body.classList.remove("tocar"); estado(""); if (player.getVolume() < volumen) fundir(player.getVolume(), () => volumen, 1500); }
         if (e.data === YT.PlayerState.ENDED && conMusica && !pausado) { player.seekTo(LIBRO[capSonando].inicio || 0); player.playVideo(); }
       },
       onError: (e) => {
@@ -247,6 +257,16 @@ $("pausa").onclick = () => {
   $("pausa").setAttribute("aria-label", et); $("pausa").title = et;
   if (pausado) { clearTimeout(vigia); player.pauseVideo(); estado("En pausa"); }
   else if (conMusica) { if (capSonando !== capLeyendo) sonar(capLeyendo); else { player.playVideo(); vigilar(); } }
+};
+
+// Volumen
+const ondas = () => { $("onda1").style.opacity = volumen > 0 ? 1 : .25; $("onda2").style.opacity = volumen > 50 ? 1 : .25; };
+$("vol").value = volumen; ondas();
+$("vol").oninput = (e) => {
+  volumen = Number(e.target.value); guardar("vol", volumen); ondas();
+  $("vol").setAttribute("aria-valuetext", volumen === 0 ? "Sin sonido" : volumen + " por ciento");
+  // Si está fundiendo (cambio de capítulo), el fundido ya toma el valor nuevo.
+  if (listo && !fadeActivo) { player.setVolume(volumen); if (volumen > 0 && player.isMuted()) player.unMute(); }
 };
 
 // Qué capítulo se está leyendo
