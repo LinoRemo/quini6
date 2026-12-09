@@ -6,6 +6,10 @@
 <title>El ritual de las estrellas</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#121833">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="El ritual">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -57,6 +61,11 @@ p.v+p.t{margin-top:1.05em}
 body.musica .reproductor{display:block}
 #marco{position:fixed;right:0;bottom:0;width:4px;height:4px;opacity:0;pointer-events:none;overflow:hidden}
 #marco iframe{width:200px;height:113px;display:block}
+body.tocar #marco{left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(88vw,420px);height:calc(min(88vw,420px)*.5625);opacity:1;pointer-events:auto;z-index:31;border-radius:12px;box-shadow:0 10px 40px rgb(0 0 0/.5)}
+body.tocar #marco iframe{width:100%;height:100%}
+.velo{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:14vh 24px 12vh;background:rgb(10 13 30/.9);color:#f4efe2;text-align:center}
+body.tocar .velo{display:flex}
+.velo p{margin:0;max-width:420px;font-size:20px;line-height:1.4}
 #pausa{width:52px;height:52px;padding:0;border-radius:50%;background:var(--night);color:var(--gold);border-color:#4a5590;box-shadow:0 4px 16px rgb(0 0 0/.3);font-size:18px;line-height:1}
 @media(prefers-reduced-motion:reduce){.titila{animation:none!important}}
 @keyframes titila{50%{opacity:.25}}
@@ -95,6 +104,10 @@ body.musica .reproductor{display:block}
  </div>
 </nav>
 <main id="libro"></main>
+<div class="velo" id="velo">
+ <p id="veloTxt">Tocá ▶ en el video para que empiece la música.</p>
+ <button class="secundario" id="veloNo">Seguir sin música</button>
+</div>
 <div class="reproductor">
  <div id="marco" aria-hidden="true"><div id="yt"></div></div>
  <button id="pausa" aria-pressed="false" aria-label="Pausar la música" title="Pausar la música">❚❚</button>
@@ -145,6 +158,20 @@ if (ultimo > 0) { $("seguir").hidden = false; $("seguir").textContent = `Seguir 
 let player = null, listo = false, empezado = false, conMusica = true, pausado = false;
 let capLeyendo = 0, capSonando = -1, intento = 0, cambio = null, fade = null;
 let volumen = leer("vol", 60);
+// En iPhone, Safari solo deja sonar el video después de que la persona lo toca una vez.
+const esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || location.search.includes("ios");
+let yaSono = false, vigia = null;
+function pedirToque(txt) { $("veloTxt").textContent = txt; document.body.classList.add("tocar"); }
+function vigilar() {
+  clearTimeout(vigia);
+  vigia = setTimeout(() => {
+    if (conMusica && !pausado && listo && player.getPlayerState() !== 1) pedirToque("Tocá ▶ en el video para seguir con la música.");
+  }, 6000);
+}
+function despuesDeCargar() {
+  if (esIOS && !yaSono) pedirToque("Tocá ▶ en el video para que empiece la música.");
+  else vigilar();
+}
 
 const estado = () => {};
 function mostrarCap() {}
@@ -162,7 +189,7 @@ function sonar(i) {
   if (!conMusica) { estado("Música apagada"); return; }
   const cargar = () => {
     if (pausado) { player.cueVideoById(LIBRO[i].videos[0]); estado("En pausa"); return; }
-    player.setVolume(0); player.loadVideoById(LIBRO[i].videos[0]); estado("Cargando…");
+    player.setVolume(0); player.loadVideoById(LIBRO[i].videos[0]); estado("Cargando…"); despuesDeCargar();
   };
   if (player.getPlayerState && player.getPlayerState() === 1) fundir(player.getVolume(), 0, 1200, cargar); else cargar();
 }
@@ -174,7 +201,7 @@ window.onYouTubeIframeAPIReady = () => {
     events: {
       onReady: () => { listo = true; player.setVolume(volumen); if (empezado) sonar(capLeyendo); },
       onStateChange: (e) => {
-        if (e.data === YT.PlayerState.PLAYING) { estado(""); if (player.getVolume() < volumen) fundir(player.getVolume(), volumen, 1500); }
+        if (e.data === YT.PlayerState.PLAYING) { yaSono = true; clearTimeout(vigia); document.body.classList.remove("tocar"); estado(""); if (player.getVolume() < volumen) fundir(player.getVolume(), volumen, 1500); }
         if (e.data === YT.PlayerState.ENDED && conMusica && !pausado) { player.seekTo(0); player.playVideo(); }
       },
       onError: (e) => {
@@ -198,12 +225,17 @@ function empezar(musica, irA) {
   if (musica) document.body.classList.add("musica");
   if (irA != null) secciones[irA].scrollIntoView(); else secciones[0].scrollIntoView();
   capLeyendo = irA ?? 0;
-  if (listo && musica) { player.loadVideoById(LIBRO[capLeyendo].videos[0]); player.setVolume(volumen); capSonando = capLeyendo; intento = 0; mostrarCap(capLeyendo); estado("Cargando…"); }
+  if (listo && musica) { player.loadVideoById(LIBRO[capLeyendo].videos[0]); player.setVolume(volumen); capSonando = capLeyendo; intento = 0; mostrarCap(capLeyendo); estado("Cargando…"); despuesDeCargar(); }
   else sonar(capLeyendo);
 }
 $("comenzar").onclick = () => empezar(true, null);
 $("seguir").onclick = () => empezar(true, ultimo);
 $("sinMusica").onclick = () => empezar(false, null);
+$("veloNo").onclick = () => {
+  conMusica = false; clearTimeout(vigia);
+  document.body.classList.remove("tocar", "musica");
+  if (listo) player.pauseVideo();
+};
 
 $("pausa").onclick = () => {
   if (!listo) return;
@@ -212,8 +244,8 @@ $("pausa").onclick = () => {
   $("pausa").textContent = pausado ? "▶" : "❚❚";
   const et = pausado ? "Seguir con la música" : "Pausar la música";
   $("pausa").setAttribute("aria-label", et); $("pausa").title = et;
-  if (pausado) { player.pauseVideo(); estado("En pausa"); }
-  else if (conMusica) { if (capSonando !== capLeyendo) sonar(capLeyendo); else player.playVideo(); }
+  if (pausado) { clearTimeout(vigia); player.pauseVideo(); estado("En pausa"); }
+  else if (conMusica) { if (capSonando !== capLeyendo) sonar(capLeyendo); else { player.playVideo(); vigilar(); } }
 };
 
 // Qué capítulo se está leyendo
