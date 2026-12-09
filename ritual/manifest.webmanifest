@@ -1,0 +1,17 @@
+{
+  "name": "El ritual de las estrellas",
+  "short_name": "El ritual",
+  "description": "La novela, con música en cada capítulo.",
+  "lang": "es-AR",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "background_color": "#121833",
+  "theme_color": "#121833",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
