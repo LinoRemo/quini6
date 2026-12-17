@@ -1,5 +1,112 @@
 [
   {
+    "nro": 3435,
+    "fecha": "2026-12-16",
+    "fechaCorta": "16/12/2026",
+    "fechaTexto": "miércoles 16/12/2026",
+    "fuente": "Lotería de Santa Fe – extracto oficial (PDF)",
+    "actualizado": "2026-12-17T10:19:33.959Z",
+    "tradicional": {
+      "nums": [
+        1,
+        8,
+        13,
+        25,
+        28,
+        44
+      ],
+      "premios": {
+        "4": {
+          "ganadores": 1614,
+          "premio": 8258.93
+        },
+        "5": {
+          "ganadores": 34,
+          "premio": 1306854
+        },
+        "6": {
+          "ganadores": "VACANTE",
+          "premio": null
+        }
+      }
+    },
+    "segunda": {
+      "nums": [
+        2,
+        7,
+        19,
+        26,
+        31,
+        45
+      ],
+      "premios": {
+        "4": {
+          "ganadores": 2089,
+          "premio": 6381
+        },
+        "5": {
+          "ganadores": 62,
+          "premio": 716661.87
+        },
+        "6": {
+          "ganadores": "VACANTE",
+          "premio": null
+        }
+      }
+    },
+    "revancha": {
+      "nums": [
+        7,
+        10,
+        12,
+        25,
+        38,
+        40
+      ],
+      "premios": {
+        "6": {
+          "ganadores": "VACANTE",
+          "premio": null
+        }
+      }
+    },
+    "siempreSale": {
+      "nums": [
+        0,
+        2,
+        3,
+        15,
+        19,
+        44
+      ],
+      "aciertos": 5,
+      "ganadores": 13,
+      "premio": 30664506.46
+    },
+    "pozoExtra": {
+      "nums": [
+        1,
+        2,
+        7,
+        8,
+        10,
+        12,
+        13,
+        19,
+        25,
+        26,
+        28,
+        31,
+        38,
+        40,
+        44,
+        45
+      ],
+      "ganadores": 1130,
+      "premio": 176991.15
+    }
+  },
+  {
     "nro": 3434,
     "fecha": "2026-12-13",
     "fechaCorta": "13/12/2026",
