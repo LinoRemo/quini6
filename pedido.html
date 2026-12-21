@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#e2621b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<title>Pedido Quini 6</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="estilo.css">
+<style>
+.wrap{max-width:720px}
+.paso{padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.choices button.on{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.lista{display:flex;flex-direction:column;gap:8px}
+.lista label{display:flex;align-items:center;gap:10px;cursor:pointer}
+.lista input{width:18px;height:18px;accent-color:var(--accent)}
+.lista .nums{background:var(--mine-bg);color:var(--mine-ink);font-weight:700;padding:3px 10px;border-radius:6px;letter-spacing:.6px;white-space:nowrap}
+.lista .de{font-size:13px;color:var(--faint)}
+.campo{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}
+.campo input{font-weight:400;font-size:16px}
+.cuenta{font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>Pedido <b>Quini 6</b></h1><button type="button" id="btnVolver">Volver al control</button></div>
+
+  <div class="card paso">
+    <h2>¿Qué le pedimos a Emilse que juegue?</h2>
+    <div class="choices" id="grupos">
+      <button type="button" data-g="b1">Los Números Familia</button>
+      <button type="button" data-g="b2">Las Jugadas de lxs Divinxs</button>
+    </div>
+  </div>
+
+  <div id="armado" class="main" hidden>
+    <div class="card paso">
+      <h2>Jugadas del pedido</h2>
+      <div class="lista" id="lista"></div>
+      <div class="add"><input type="text" id="extra" inputmode="numeric" placeholder="Sumar otra jugada solo a este pedido, ej: 03 15 22 27 38 41"><button type="button" id="btnExtra">Sumar</button></div>
+      <span class="err" id="errExtra"></span>
+      <span class="cuenta" id="cuenta"></span>
+    </div>
+
+    <div class="card paso">
+      <h2>Mensaje para Emilse</h2>
+      <label class="campo">WhatsApp de Emilse (con código de área, opcional)<input type="text" id="tel" inputmode="tel" placeholder="ej: 342 4123456"></label>
+      <textarea class="msg" id="msg" aria-label="Mensaje"></textarea>
+      <div class="acts">
+        <button type="button" id="btnWa" class="wa">Enviar por WhatsApp</button>
+        <button type="button" id="btnCopiar">Copiar mensaje</button>
+      </div>
+      <div class="status" id="status" role="status"></div>
+    </div>
+  </div>
+
+  <div class="foot">Las jugadas de cada grupo se editan en Control Quini 6 (“Editar jugadas”). Si no cargás el WhatsApp de Emilse, se abre WhatsApp para que elijas el chat.</div>
+</div>
+
+<script src="pedido-web.js"></script>
+<script src="comun.js"></script>
+<script>
+// "Divinxs" incluye también los Números Familia, como en el pedido de siempre.
+const PEDIDO_GRUPOS={b1:["b1"],b2:["b2","b1"]};
+const P={busq:{},grupo:null,items:[],tel:""};
+
+function armarItems(id){
+  const vistas=new Set(),out=[];
+  for(const g of PEDIDO_GRUPOS[id])for(const j of (P.busq[g]?.jugadas||[])){
+    const n=parseNums(j);if(!jugadaValida(n))continue;
+    const t=n.slice().sort((a,b)=>a-b).map(f2).join(" ");
+    if(!vistas.has(t)){vistas.add(t);out.push({t,de:NOMBRES[g],on:true})}
+  }
+  return out;
+}
+const elegidas=()=>P.items.filter(i=>i.on).map(i=>i.t);
+const armarMensaje=()=>`Buen día Emi, me podrías jugar estos números?\n\n${elegidas().join("\n")}\n\nGracias!!`;
+
+function renderLista(){
+  $("lista").innerHTML=P.items.length?P.items.map((i,k)=>`<label><input type="checkbox" data-k="${k}"${i.on?" checked":""}><span class="nums">${esc(i.t)}</span><span class="de">${esc(i.de)}</span></label>`).join(""):'<span class="foot">Este grupo no tiene jugadas cargadas. Agregalas en Control Quini 6 o sumá una acá abajo.</span>';
+  const n=elegidas().length;
+  $("cuenta").textContent=`${n} jugada${n===1?"":"s"} en el pedido.`;
+  $("msg").value=armarMensaje();
+  $("btnWa").disabled=$("btnCopiar").disabled=!n;
+}
+function elegirGrupo(id){
+  P.grupo=id;P.items=armarItems(id);
+  document.querySelectorAll("#grupos button").forEach(b=>b.classList.toggle("on",b.dataset.g===id));
+  $("armado").hidden=false;setStatus("");renderLista();
+}
+$("grupos").addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(b)elegirGrupo(b.dataset.g)});
+$("lista").addEventListener("change",e=>{const k=e.target.dataset.k;if(k!=null){P.items[+k].on=e.target.checked;renderLista()}});
+function sumarExtra(){
+  const n=parseNums($("extra").value);
+  if(!jugadaValida(n)){$("errExtra").textContent="Poné 6 números distintos entre 00 y 45.";return}
+  const t=n.sort((a,b)=>a-b).map(f2).join(" ");
+  const ya=P.items.find(i=>i.t===t);
+  if(ya)ya.on=true;else P.items.push({t,de:"solo este pedido",on:true});
+  $("extra").value="";$("errExtra").textContent="";renderLista();
+}
+$("btnExtra").addEventListener("click",sumarExtra);
+$("extra").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sumarExtra()}});
+$("extra").addEventListener("input",()=>$("errExtra").textContent="");
+
+function telWa(){
+  const tel=$("tel").value.replace(/\D/g,"");
+  return tel?(tel.startsWith("54")?tel:"549"+tel.replace(/^0/,"")):"";
+}
+$("tel").addEventListener("change",async()=>{
+  const v=$("tel").value.trim();
+  try{await q6.guardarTel(v)}catch(e){setStatus("No se pudo guardar el número de Emilse.",true)}
+});
+$("btnWa").addEventListener("click",async()=>{
+  try{
+    await q6.copiarTexto($("msg").value);
+    await q6.whatsapp(telWa(),$("msg").value);
+    setStatus(telWa()?"WhatsApp abierto en el chat de Emilse con el mensaje escrito: revisalo y mandalo.":"WhatsApp abierto: elegí el chat de Emilse. El mensaje también quedó copiado por si hace falta pegarlo.");
+  }catch(e){setStatus("No se pudo abrir WhatsApp: "+e.message+". El mensaje quedó copiado.",true)}
+});
+$("btnCopiar").addEventListener("click",async()=>{
+  await q6.copiarTexto($("msg").value);
+  setStatus("Mensaje copiado. Pegalo en el chat con Emilse"+PEGAR+".");
+});
+
+(async()=>{
+  try{const d=await q6.estado();P.busq=d.busquedas||{};$("tel").value=d.telEmilse||"";
+    const g=location.hash.slice(1);if(PEDIDO_GRUPOS[g])elegirGrupo(g)}
+  catch(e){setStatus("No se pudieron leer las jugadas guardadas: "+e.message,true)}
+})();
+$("btnVolver").addEventListener("click",()=>{location.href="./"});
+// si se editan las jugadas en el control con esta ventana abierta, se toman al volver
+window.addEventListener("focus",async()=>{
+  try{const d=await q6.estado();const antes=JSON.stringify(P.busq);P.busq=d.busquedas||{};
+    if(P.grupo&&antes!==JSON.stringify(P.busq)){const extras=P.items.filter(i=>i.de==="solo este pedido");elegirGrupo(P.grupo);P.items.push(...extras);renderLista()}}catch(_){}
+});
+</script>
+</body>
+</html>

@@ -131,6 +131,11 @@ body.captura #topBar,body.captura #status,body.captura .grupo .bar,body.captura 
       <button type="button" data-pick="b1">Números Familia</button>
       <button type="button" data-pick="b2">Jugadas de lxs Divinxs</button>
     </div>
+    <h2>¿Qué le pedimos a Emilse que juegue?</h2>
+    <div class="choices">
+      <button type="button" data-pedir="b1">Pedir Números Familia</button>
+      <button type="button" data-pedir="b2">Pedir Jugadas de lxs Divinxs</button>
+    </div>
   </div>
 
   <div id="main" class="main" hidden>
@@ -140,6 +145,7 @@ body.captura #topBar,body.captura #status,body.captura .grupo .bar,body.captura 
     <h2 id="grupoNombre"></h2>
     <div class="bar">
       <button type="button" id="btnCompartir" class="wa">Compartir en WhatsApp</button>
+      <button type="button" id="btnPedir">Pedirle a Emilse</button>
       <button type="button" id="btnCambiar">Elegir otro grupo</button>
     </div>
   </div>
@@ -308,6 +314,9 @@ function elegir(id){
   $("chooser").hidden=!!id;$("main").hidden=!id;$("topBar").hidden=!id;
   if(id)render();
 }
+const pedir=id=>{location.href="pedido.html#"+id};
+$("chooser").addEventListener("click",e=>{const b=e.target.closest("button[data-pedir]");if(b)pedir(b.dataset.pedir)});
+$("btnPedir").addEventListener("click",()=>pedir(S.filtro));
 $("btnCambiar").addEventListener("click",()=>{setStatus("");elegir(null)});
 
 /* ---- compartir el cuadro como imagen (en el teléfono abre la lista de apps, con WhatsApp) ---- */
